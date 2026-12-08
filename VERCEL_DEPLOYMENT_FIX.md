@@ -1,33 +1,22 @@
-# ElectroMart MERN e-commerce — Vercel deployment fix
+# ElectroMart MERN e-commerce — Vercel deployment
 
-## Why the original deployment can show 404
-This repository has separate `frontend` and `backend` folders. The React/Vite app is inside `frontend`, not at the repository root. Vercel must build the frontend folder as its project root.
+The root `vercel.json` deploys the `backend` Express app and `frontend` Vite app as services in one Vercel project. The frontend is served at `/`; `/api/*` and `/uploads/*` are routed to the backend.
 
-## Deploy the frontend to Vercel
-1. Import this repository into Vercel.
-2. In **Project → Settings → Build and Deployment**, set **Root Directory** to `frontend` (enable including files outside the root only if Vercel asks; this app does not need backend source to build).
-3. Framework Preset: **Vite**.
-4. Build Command: `npm run build`.
-5. Output Directory: `dist`.
-6. Install Command: `npm install`.
-7. Add Environment Variable `VITE_API_URL` with the full URL of your deployed backend plus `/api`, e.g. `https://YOUR-BACKEND-DOMAIN/api`.
-8. Redeploy after saving settings.
+## Configure the Vercel project
 
-`frontend/vercel.json` is included to send client-side React Router paths back to `index.html`.
+1. Import this repository into Vercel and keep the project root at the repository root.
+2. Set `MONGO_URI` to the MongoDB connection string and `JWT_SECRET` to a long, unique secret in the project environment variables.
+3. Optionally set `ADMIN_EMAIL` and `ADMIN_PASSWORD` for the backend's admin bootstrap.
+4. Deploy. The frontend uses same-origin `/api` requests, so it does not need a `VITE_API_URL` setting.
 
-## Backend deployment
-The Express/MongoDB backend is separate and is not deployed by the Vercel frontend project automatically. Deploy the `backend` folder to a Node.js host (for example Render or Railway), then set:
-- `MONGO_URI` — your MongoDB Atlas connection string
-- `JWT_SECRET` — a long, unique secret
-- `ADMIN_EMAIL` and `ADMIN_PASSWORD` — credentials for the admin seed script
-- `PORT` — supplied automatically by most hosts; keep the server's default fallback
+The Vercel project exposes the API and uploaded-image paths on the same domain as the frontend. The frontend calls the API in the browser, so it uses public path rewrites rather than a service binding; Vercel service bindings are only available to runtime functions.
 
-Configure the backend CORS policy to allow your deployed Vercel domain before production use. The current backend uses `cors()` with open origin access; restrict it to your frontend domain for production.
+Uploaded files are stored under `backend/uploads`, so confirm that this storage approach meets your production persistence needs before relying on image uploads in a serverless deployment.
 
 ## Local development
+
 - Frontend: `cd frontend && npm install && npm run dev`
 - Backend: `cd backend && npm install && npm run dev`
-- Copy `backend/.env.example` to `backend/.env` and fill in local values.
+- Copy `backend/.env.example` to `backend/.env` and fill in local values. The Vite dev server proxies `/api` and `/uploads` to the backend on port `5000`.
 
-## Security note
-The uploaded archive contained a real `backend/.env` file. It has deliberately been excluded from this repaired archive. If its MongoDB URI, JWT secret, or admin password were ever committed to GitHub or shared, rotate those credentials immediately. Never upload `.env` to GitHub; keep `.env.example` with placeholders only.
+Never commit `.env` files; use `.env.example` with placeholders only.
