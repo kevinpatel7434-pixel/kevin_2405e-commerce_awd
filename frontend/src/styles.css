@@ -2046,6 +2046,62 @@ button:disabled {
   text-align: center;
 }
 
+.cart-notification {
+  align-items: center;
+  animation: cart-notification-in .24s ease-out;
+  background: #173f3a;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 12px;
+  bottom: 24px;
+  box-shadow: 0 14px 36px rgba(13, 47, 43, .24);
+  color: white;
+  display: flex;
+  gap: 10px;
+  left: 50%;
+  max-width: calc(100vw - 32px);
+  padding: 12px 12px 12px 14px;
+  position: fixed;
+  transform: translateX(-50%);
+  z-index: 1000;
+}
+
+.cart-notification.error {
+  background: #8a3b32;
+}
+
+.cart-notification-icon {
+  align-items: center;
+  background: #c8ee3c;
+  border-radius: 50%;
+  color: #173f3a;
+  display: inline-flex;
+  flex: 0 0 26px;
+  font-weight: 800;
+  height: 26px;
+  justify-content: center;
+  width: 26px;
+}
+
+.cart-notification.error .cart-notification-icon {
+  background: white;
+  color: #8a3b32;
+}
+
+.cart-notification button {
+  background: transparent;
+  border: 0;
+  color: white;
+  cursor: pointer;
+  font-size: 18px;
+  margin-left: 6px;
+  padding: 2px 6px;
+}
+
+@keyframes cart-notification-in {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
 .empty-cart {
   background: white;
   border: 1px solid var(--line);
@@ -2747,6 +2803,42 @@ button:disabled {
 
 .admin-workspace .admin-form-grid .admin-primary-button {
   justify-self: start;
+}
+
+.admin-workspace .admin-category-field {
+  display: grid;
+  gap: 7px;
+}
+
+.admin-workspace .admin-category-field label {
+  display: grid;
+  gap: 7px;
+}
+
+.admin-workspace .admin-add-category {
+  background: transparent;
+  border: 0;
+  color: var(--admin-gold);
+  cursor: pointer;
+  font-size: .72rem;
+  font-weight: 700;
+  justify-self: start;
+  padding: 0;
+}
+
+.admin-workspace .admin-new-category {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.admin-workspace .admin-new-category button {
+  background: var(--admin-navy);
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  padding: 0 12px;
 }
 
 .admin-workspace .admin-primary-button {

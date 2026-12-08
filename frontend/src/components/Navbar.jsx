@@ -38,7 +38,10 @@ export default function Navbar({ q = '', onQueryChange = () => { } }) {
         </form>
 
         <nav className="main-nav" aria-label="Main navigation">
-          <NavLink className={navLinkClass} end to="/"><i className="fa fa-home" aria-hidden="true"></i> <span>Home</span></NavLink>
+          <NavLink className={navLinkClass} end to="/">
+            <i className="fa fa-home" aria-hidden="true"></i>
+            <span>Home</span>
+          </NavLink>
           {user?.role !== 'admin' && <NavLink className={navLinkClass} to="/cart"><i className="fa fa-shopping-bag" aria-hidden="true"></i> <span>Cart <b>{count}</b></span></NavLink>}
           {user?.role !== 'admin' && <NavLink className={navLinkClass} to="/checkout"><i className="fa fa-check-circle" aria-hidden="true"></i> <span>Checkout</span></NavLink>}
           {user && user.role !== 'admin' && <NavLink className={navLinkClass} to="/orders"><i className="fa fa-list" aria-hidden="true"></i> <span>My Orders</span></NavLink>}

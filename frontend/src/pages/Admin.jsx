@@ -25,6 +25,7 @@ export default function Admin() {
     const navigate = useNavigate();
     const [view, setView] = useState('overview');
     const [products, setProducts] = useState([]);
+    const [categories, setCategories] = useState(['Mobiles', 'Electronics', 'Accessories', 'Fashion']);
     const [orders, setOrders] = useState([]);
     const [users, setUsers] = useState([]);
     const [summary, setSummary] = useState(null);
@@ -37,11 +38,25 @@ export default function Admin() {
     const [editingUser, setEditingUser] = useState(null);
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
+    const [newCategory, setNewCategory] = useState('');
+    const [showNewCategory, setShowNewCategory] = useState(false);
 
     const load = () => Promise.all([
-        api.get('/products/admin/all').then((response) => setProducts(response.data)),
+        api.get('/products/admin/all').then((response) => {
+            setProducts(response.data);
+            setCategories((current) => [...new Set([
+                ...current,
+                ...response.data.map((product) => product.category).filter(Boolean)
+            ])].sort((a, b) => a.localeCompare(b)));
+        }),
         api.get('/orders').then((response) => setOrders(response.data)),
-        api.get('/users').then((response) => setUsers(response.data))
+        api.get('/users').then((response) => setUsers(response.data)),
+        api.get('/products/categories').then((response) => setCategories((current) => {
+            const defaults = ['Mobiles', 'Electronics', 'Accessories', 'Fashion'];
+            return [...new Set([...defaults, ...current, ...(response.data || [])])]
+                .filter((category) => typeof category === 'string' && category.trim())
+                .sort((a, b) => a.localeCompare(b));
+        }))
     ]).catch(() => setError('Could not load the dashboard data.'));
 
     useEffect(() => { load(); }, []);
@@ -67,10 +82,31 @@ export default function Admin() {
         setForm((current) => ({ ...current, [name]: value }));
     };
 
+    const addCategory = (event) => {
+        event.preventDefault();
+        const categoryName = newCategory.trim();
+        if (!categoryName) {
+            setError('Enter a category name.');
+            return;
+        }
+        const exists = categories.some((category) => category.toLowerCase() === categoryName.toLowerCase());
+        if (exists) {
+            const existingCategory = categories.find((category) => category.toLowerCase() === categoryName.toLowerCase());
+            setForm((current) => ({ ...current, category: existingCategory }));
+        } else {
+            setCategories((current) => [...current, categoryName].sort((a, b) => a.localeCompare(b)));
+            setForm((current) => ({ ...current, category: categoryName }));
+            setMessage(`Category "${categoryName}" is ready to use.`);
+        }
+        setNewCategory('');
+        setShowNewCategory(false);
+        setError('');
+    };
+
     const adjustPrice = (amount) => {
         setForm((current) => {
             const price = Number(current.price) || 0;
-            return { ...current, price: String(Math.max(100, price + amount)) };
+            return { ...current, price: String(Math.max(1, price + amount)) };
         });
     };
 
@@ -109,6 +145,8 @@ export default function Admin() {
 
     const edit = (product) => {
         setEditing(product._id);
+        setCategories((current) => [...new Set([...current, product.category].filter(Boolean))]
+            .sort((a, b) => a.localeCompare(b)));
         setForm({
             name: product.name,
             price: String(product.price),
@@ -251,8 +289,27 @@ export default function Admin() {
                             <div className="admin-panel-heading"><div><span className="admin-eyebrow">{editing ? 'Edit product' : 'New product'}</span><h2>{editing ? 'Update product' : 'Add a product'}</h2></div>{editing && <button className="admin-text-link" type="button" onClick={cancelEdit}>Cancel editing</button>}</div>
                             <form className="admin-form-grid" onSubmit={submit}>
                                 <label>Product name<input name="name" required value={form.name} onChange={updateField} placeholder="e.g. Wireless headphones" /></label>
-                                <label>Category<select name="category" required value={form.category} onChange={updateField}><option>Mobiles</option><option>Electronics</option><option>Accessories</option><option>Fashion</option></select></label>
-                                <label>Price<div className="price-control"><input name="price" type="number" min="100" step="100" required value={form.price} onChange={updateField} placeholder="0" /><div className="price-adjustments"><button type="button" onClick={() => adjustPrice(100)} aria-label="Increase price by 100">+</button><button type="button" onClick={() => adjustPrice(-100)} aria-label="Decrease price by 100">−</button></div></div></label>
+                                <div className="admin-category-field">
+                                    <label>Category
+                                        <select name="category" required value={form.category} onChange={updateField}>
+                                            {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+                                        </select>
+                                    </label>
+                                    <button className="admin-add-category" type="button" onClick={() => setShowNewCategory((current) => !current)}>+ New category</button>
+                                    {showNewCategory && (
+                                        <div className="admin-new-category">
+                                            <input
+                                                type="text"
+                                                value={newCategory}
+                                                onChange={(event) => setNewCategory(event.target.value)}
+                                                placeholder="Category name"
+                                                aria-label="New category name"
+                                            />
+                                            <button type="button" onClick={addCategory}>Add</button>
+                                        </div>
+                                    )}
+                                </div>
+                                <label>Price<div className="price-control"><input name="price" type="number" min="1" step="1" required value={form.price} onChange={updateField} placeholder="0" /><div className="price-adjustments"><button type="button" onClick={() => adjustPrice(100)} aria-label="Increase price by 100">+</button><button type="button" onClick={() => adjustPrice(-100)} aria-label="Decrease price by 100">−</button></div></div></label>
                                 <label>Stock<input name="stock" type="number" min="1" step="1" required value={form.stock} onChange={updateField} placeholder="0" /></label>
                                 <label className="admin-field-wide">Upload product image<input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setImageFile(event.target.files?.[0] || null)} /><small>JPEG, PNG, WebP, or GIF · up to 10 MB</small></label>
                                 {imagePreview && <img className="admin-image-preview admin-field-wide" src={imagePreview} alt="Product preview" />}
@@ -315,22 +372,46 @@ export default function Admin() {
                 {view === 'customers' && (
                     <>
                         <div className="admin-page-heading">
-                            <div><span className="admin-eyebrow">Customer access</span><h1>Customers</h1><p>Manage customer accounts and admin access.</p></div>
+                            <div>
+                                <span className="admin-eyebrow">Customer access</span>
+                                <h1>Customers</h1>
+                                <p>Manage customer accounts and admin access.</p>
+                            </div>
                         </div>
                         <section className="admin-panel">
-                            <div className="admin-panel-heading"><div><span className="admin-eyebrow">Accounts</span><h2>User management</h2></div><span className="admin-muted">Passwords are encrypted and never displayed.</span></div>
+                            <div className="admin-panel-heading">
+                                <div>
+                                    <span className="admin-eyebrow">Accounts</span>
+                                    <h2>User management</h2>
+                                </div>
+                                <span className="admin-muted">Passwords are encrypted and never displayed.</span>
+                            </div>
                             {editingUser && (
                                 <form className="admin-form-grid" onSubmit={saveUser}>
                                     <label>Username<input name="name" required value={userForm.name} onChange={updateUserField} /></label>
                                     <label>Email<input name="email" type="email" required value={userForm.email} onChange={updateUserField} /></label>
                                     <label>New password<input name="password" type="password" minLength="6" value={userForm.password} onChange={updateUserField} placeholder="Leave blank to keep current" /></label>
-                                    <label>Role<select name="role" value={userForm.role} onChange={updateUserField} disabled={isPrimaryAdminEditing}><option value="user">User</option><option value="admin">Admin</option></select></label>
-                                    <div className="admin-row-actions"><button className="admin-primary-button" type="submit">Save user</button><button className="admin-text-link" type="button" onClick={cancelUserEdit}>Cancel</button></div>
+                                    <label>Role<select name="role" value={userForm.role} onChange={updateUserField} disabled={isPrimaryAdminEditing}>
+                                        <option value="user">User</option>
+                                        <option value="admin">Admin</option></select>
+                                    </label>
+                                    <div className="admin-row-actions">
+                                        <button className="admin-primary-button" type="submit">Save user</button>
+                                        <button className="admin-text-link" type="button" onClick={cancelUserEdit}>Cancel</button>
+                                    </div>
                                 </form>
                             )}
                             <div className="admin-table-wrap">
                                 <table className="admin-table">
-                                    <thead><tr><th>Customer</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+                                    <thead>
+                                        <tr>
+                                            <th>Customer</th>
+                                            <th>Email</th>
+                                            <th>Role</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
                                     <tbody>
                                         {!users.length && <tr><td colSpan="5" className="admin-empty-cell">No customers found.</td></tr>}
                                         {users.map((customer) => (
@@ -352,14 +433,37 @@ export default function Admin() {
                 {view === 'reports' && (
                     <>
                         <div className="admin-page-heading">
-                            <div><span className="admin-eyebrow">Admin workspace</span><h1>Reports</h1><p>See which products are driving your store.</p></div>
+                            <div>
+                                <span className="admin-eyebrow">Admin workspace</span>
+                                <h1>Reports</h1>
+                                <p>See which products are driving your store.</p>
+                            </div>
                         </div>
                         <div className="admin-stat-grid admin-report-stats">
-                            <div className="admin-stat-card"><span className="admin-stat-icon blue"><i className="fa fa-wallet" aria-hidden="true"></i></span><div><span>Total revenue</span><strong>{summary ? formatINR(summary.revenue) : '...'}</strong></div></div>
-                            <div className="admin-stat-card"><span className="admin-stat-icon gold"><i className="fa fa-receipt" aria-hidden="true"></i></span><div><span>Total orders</span><strong>{summary ? summary.orders : '...'}</strong></div></div>
+                            <div className="admin-stat-card">
+                                <span className="admin-stat-icon blue">
+                                    <i className="fa fa-wallet" aria-hidden="true"></i>
+                                </span>
+                                <div>
+                                    <span>Total revenue</span>
+                                    <strong>{summary ? formatINR(summary.revenue) : '...'}</strong>
+                                </div>
+                            </div>
+                            <div className="admin-stat-card">
+                                <span className="admin-stat-icon gold"><i className="fa fa-receipt" aria-hidden="true"></i></span>
+                                <div>
+                                    <span>Total orders</span>
+                                    <strong>{summary ? summary.orders : '...'}</strong>
+                                </div>
+                            </div>
                         </div>
                         <section className="admin-panel">
-                            <div className="admin-panel-heading"><div><span className="admin-eyebrow">Product performance</span><h2>Top products</h2></div></div>
+                            <div className="admin-panel-heading">
+                                <div>
+                                    <span className="admin-eyebrow">Product performance</span>
+                                    <h2>Top products</h2>
+                                </div>
+                            </div>
                             {!topProducts && <p className="admin-muted">Loading report...</p>}
                             {topProducts && !topProducts.labels.length && <p className="admin-empty-cell">No sales yet. Top products will appear after the first order.</p>}
                             {topProducts && topProducts.labels.length > 0 && (
