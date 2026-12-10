@@ -60,19 +60,4 @@ app.use((err, req, res, next) => {
     });
 });
 
-const PORT = process.env.PORT || 5000;
-
 export default app;
-
-if (process.env.VERCEL !== '1') {
-    connectDB()
-        .then(() => {
-            app.listen(PORT, () => {
-                console.log(`ElectroMart API running on port ${PORT}`);
-            });
-        })
-        .catch((error) => {
-            console.error('Server startup failed:', error);
-            process.exit(1);
-        });
-}
