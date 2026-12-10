@@ -34,6 +34,15 @@ app.get('/api/health', (req, res) => {
     });
 });
 
+app.use(async (req, res, next) => {
+    try {
+        await connectDB();
+        next();
+    } catch (error) {
+        next(error);
+    }
+});
+
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
@@ -51,16 +60,19 @@ app.use((err, req, res, next) => {
     });
 });
 
-// Start Server
 const PORT = process.env.PORT || 5000;
 
-connectDB()
-    .then(() => {
-        app.listen(PORT, () => {
-            console.log(`ElectroMart API running on port ${PORT}`);
+export default app;
+
+if (process.env.VERCEL !== '1') {
+    connectDB()
+        .then(() => {
+            app.listen(PORT, () => {
+                console.log(`ElectroMart API running on port ${PORT}`);
+            });
+        })
+        .catch((error) => {
+            console.error('Server startup failed:', error);
+            process.exit(1);
         });
-    })
-    .catch((error) => {
-        console.error('Server startup failed:', error);
-        process.exit(1);
-    });
+}
