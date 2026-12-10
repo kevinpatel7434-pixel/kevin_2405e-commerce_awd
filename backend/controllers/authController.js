@@ -15,7 +15,7 @@ function handleAuthError(res, error, action) {
 }
 
 async function ensurePrimaryAdmin(user) {
-  if (user.email.toLowerCase() === 'admin@electromart.com' && user.role !== 'admin') {
+  if (user.email.toLowerCase() === '' && user.role !== 'admin') {
     user.role = 'admin';
     await user.save();
   }
