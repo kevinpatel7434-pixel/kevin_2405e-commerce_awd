@@ -1,9 +1,18 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { getPrimaryAdminEmail, isPrimaryAdminEmail } from '../config/admin.js';
 import User from '../models/User.js';
 
 function tokenFor(user) { return jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' }); }
-function safeUser(user) { return { id: user._id, name: user.name, email: user.email, role: user.role }; }
+function safeUser(user) {
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    isPrimaryAdmin: isPrimaryAdminEmail(user.email)
+  };
+}
 function normalizedEmail(email) { return typeof email === 'string' ? email.trim().toLowerCase() : ''; }
 function isValidEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
 
@@ -15,7 +24,7 @@ function handleAuthError(res, error, action) {
 }
 
 async function ensurePrimaryAdmin(user) {
-  if (user.email.toLowerCase() === '' && user.role !== 'admin') {
+  if (isPrimaryAdminEmail(user.email) && user.role !== 'admin') {
     user.role = 'admin';
     await user.save();
   }
@@ -30,7 +39,7 @@ export async function register(req, res) {
     if (!name || !email || !password) return res.status(400).json({ message: 'Name, email and password are required' });
     if (!isValidEmail(email)) return res.status(400).json({ message: 'Enter a valid email address' });
     if (password.length < 6) return res.status(400).json({ message: 'Password must be at least 6 characters' });
-    if (email === 'admin@electromart.com') {
+    if (email === getPrimaryAdminEmail()) {
       return res.status(403).json({ message: 'This email is reserved for the administrator account' });
     }
     const exists = await User.findOne({ email });

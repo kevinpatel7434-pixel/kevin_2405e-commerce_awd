@@ -1,8 +1,17 @@
 import bcrypt from 'bcryptjs';
+import { isPrimaryAdminEmail } from '../config/admin.js';
 import User from '../models/User.js';
 
 function safeUser(user) {
-    return { id: user._id, name: user.name, email: user.email, role: user.role, active: user.active !== false, createdAt: user.createdAt };
+    return {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        active: user.active !== false,
+        createdAt: user.createdAt,
+        isPrimaryAdmin: isPrimaryAdminEmail(user.email)
+    };
 }
 
 export async function listUsers(req, res) {
@@ -17,12 +26,11 @@ export async function updateUser(req, res) {
         if (!name || !email) return res.status(400).json({ message: 'Name and email are required' });
 
         const normalizedEmail = email.toLowerCase().trim();
-        const primaryAdminEmail = 'admin@electromart.com';
-        const isPrimaryAdmin = user.email.toLowerCase() === primaryAdminEmail;
-        if (isPrimaryAdmin && normalizedEmail !== primaryAdminEmail) {
+        const isPrimaryAdmin = isPrimaryAdminEmail(user.email);
+        if (isPrimaryAdmin && normalizedEmail !== user.email.toLowerCase()) {
             return res.status(400).json({ message: 'The primary admin email cannot be changed' });
         }
-        if (!isPrimaryAdmin && normalizedEmail === primaryAdminEmail) {
+        if (!isPrimaryAdmin && isPrimaryAdminEmail(normalizedEmail)) {
             return res.status(409).json({ message: 'This email is reserved for the primary admin account' });
         }
         if (isPrimaryAdmin && role === 'user') {
@@ -52,7 +60,7 @@ export async function setUserActive(req, res) {
 
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
-    if (user.email.toLowerCase() === 'admin@electromart.com' && !active) {
+    if (isPrimaryAdminEmail(user.email) && !active) {
         return res.status(403).json({ message: 'The primary admin account cannot be deactivated' });
     }
 

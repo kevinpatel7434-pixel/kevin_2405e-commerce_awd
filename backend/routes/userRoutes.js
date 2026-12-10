@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { isPrimaryAdminEmail } from '../config/admin.js';
 import { adminOnly, protect } from '../middleware/auth.js';
 import { listUsers, setUserActive, updateUser } from '../controllers/userController.js';
 
@@ -6,7 +7,7 @@ const router = Router();
 router.use(protect, adminOnly);
 router.get('/', listUsers);
 const primaryAdminOnly = (req, res, next) => {
-    if (req.user?.email?.trim().toLowerCase() !== 'admin@electromart.com') {
+    if (!isPrimaryAdminEmail(req.user?.email)) {
         return res.status(403).json({ message: 'Primary admin access required to manage users' });
     }
     next();

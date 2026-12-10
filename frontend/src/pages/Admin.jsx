@@ -221,8 +221,8 @@ export default function Admin() {
     const lowStock = products.filter((product) => product.stock < 10).length;
     const maxTopQty = topProducts?.values?.length ? Math.max(...topProducts.values) : 0;
     const adminName = user?.name?.trim() || 'Administrator';
-    const isPrimaryAdmin = user?.email?.trim().toLowerCase() === 'admin@electromart.com';
-    const isPrimaryAdminEditing = users.some((customer) => customer.id === editingUser && customer.email?.toLowerCase() === 'admin@electromart.com');
+    const isPrimaryAdmin = user?.isPrimaryAdmin === true;
+    const isPrimaryAdminEditing = users.some((customer) => customer.id === editingUser && customer.isPrimaryAdmin);
 
     return (
         <div className="admin-workspace">
@@ -420,7 +420,7 @@ export default function Admin() {
                                                 <td>{customer.email}</td>
                                                 <td><span className={`admin-status ${customer.role === 'admin' ? 'processing' : 'placed'}`}>{customer.role}</span></td>
                                                 <td><span className={`admin-status ${customer.active === false ? 'cancelled' : 'delivered'}`}>{customer.active === false ? 'Inactive' : 'Active'}</span></td>
-                                                <td>{isPrimaryAdmin && <div className="admin-row-actions"><button type="button" onClick={() => editUser(customer)}>Manage</button>{customer.email?.toLowerCase() !== 'admin@electromart.com' && <button type="button" onClick={() => toggleUserActive(customer)}>{customer.active === false ? 'Activate' : 'Deactivate'}</button>}</div>}</td>
+                                                <td>{isPrimaryAdmin && <div className="admin-row-actions"><button type="button" onClick={() => editUser(customer)}>Manage</button>{!customer.isPrimaryAdmin && <button type="button" onClick={() => toggleUserActive(customer)}>{customer.active === false ? 'Activate' : 'Deactivate'}</button>}</div>}</td>
                                             </tr>
                                         ))}
                                     </tbody>
