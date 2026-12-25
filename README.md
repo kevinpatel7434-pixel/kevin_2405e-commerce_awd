@@ -96,9 +96,9 @@ Update `backend/.env`:
 
 ```env
 PORT=5000
-MONGO_URI=mongodb+srv://<db_username>:<db_password>@<cluster-host>/electromart
+MONGO_URI=mongodb+srv://<db_username>:<db_password>@<cluster-host>
 JWT_SECRET=replace_with_a_long_random_secret
-ADMIN_EMAIL=kevinpatel7434@gmail.com
+ADMIN_EMAIL=patelkevin123@gmail.com
 ADMIN_PASSWORD=replace_with_a_strong_admin_password
 ```
 
